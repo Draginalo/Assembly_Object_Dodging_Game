@@ -1,0 +1,154 @@
+\documentclass[twoside]{article}
+\usepackage{fullpage}
+\usepackage[pdftex]{graphicx}
+\usepackage{wrapfig}
+\usepackage{amsmath}
+\usepackage{hyperref}
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\setlength{\headheight}{12.0pt}
+\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[LO]{\emph{Tristan S-A - CSI-370}}
+\fancyfoot[LE]{\emph{Tristan S-A - CSI-370}}
+\newenvironment{code}{\fontfamily{lmtt}\selectfont}{}
+\graphicspath{ {./} }
+\usepackage{float}
+
+\title{\textbf{A Simple Assembly Game - Technical Report}
+\begin{large}
+    \newline CSI-370 Computer Architecture
+\end{large} }
+\author{Tristan Schonfeldt-Aultman}
+\date{December 8, 2024}
+
+\begin{document}
+\maketitle
+\renewcommand{\labelitemi}{$\diamond$}
+
+\section*{What:}
+    \hspace{\parindent} \large For this final project, I decided to make a console game in x86\_64 assembly! The specific game I ended up making is a simple object-dodging game similar to Crossy-Road, but where the objects move in the direction the player has to go. The goal of the player is to reach the rightmost wall, however, multiple enemies will be charging to the leftmost wall and will end the game if they run into the player. The enemies will also reset to the right wall when they reach the leftmost wall, and they will be assigned a new random Y value to keep the player on their toes. Basically, the player has to navigate their way to the rightmost wall while dodging randomly spawned enemies. \\
+
+\section*{Why:}
+    \hspace{\parindent} \large The initial reason why I chose a software project, specifically a simple game in x86\_64 assembly, is due to me not wanting to over-scope for this final project. While I would have loved to take a deep dive into the architectures of other game systems (like the Game Boy), I believed that making a game using Intel assembly would be much more manageable. Additionally, the reason behind me wanting to specifically make a game is because I enjoy creating games and I wanted to relate this material to game systems. I also have a history of making games for final projects in courses relating to programming but not necessarily games. \\
+
+\section*{How:}
+    \hspace{\parindent} \large The game itself was made using MASM Intel x86\_64 assembly, and was constructed exclusively in Visual Studio. I decided to also use the Windows API to utilize Windows' console functions in order to control and manage the console for the game. This allowed me to create visuals for the game in the form of writing text/character to the console or filling characters in the console. The API functions also allowed me to read player inputs from the console which would be essential for the game. \\
+        
+    \hspace{\parindent} \large Some aspects of the game are not in assembly however, and utilize some high level c++ functions which are called from the assembly side. I decided that rather than spending too much time trying to iterate through large Windows structs, building my own random number generator, and repeatedly trying to get some functions to work all in assembly, choosing to use some high level integrations would allow for enough time to actually finish making the game. So as a result, this project also demonstrates high level c++ integration with assembly.\\
+
+\section*{Challenges:}
+    \hspace{\parindent} \large As mentioned above, there were three major challenges that halted my progress on this project, being:
+
+    \begin{enumerate}
+      \item I could not get some API functions to work in assembly within the remaining time.
+      \item It was difficult to manage iterating through large multi-layered structs in assembly.
+      \item I would not be able to integrate other high level libraries in assembly within the scope of this project. \newline
+    \end{enumerate}
+
+    \hspace{\parindent}  \large The first of these issues that I encountered was that I could not get some of the Windows console API functions to work in assembly. It was specifically the FillConsoleOutputCharacterA function that was giving me trouble and would crash upon getting called. This presented a major road block for me, as this was one of the main functions I would need to actually render the game. I spent a good chunk of time trying to fix it, and with the professor out of the office for a few days, there was not much I could do except find a work-around. I only realized after I had finished coding the game, that part of this issue was likely due to me passing structs to functions improperly. When passing structs by value to functions, I was simply loading the perimeter registers with a pointer to a chunk of bits of the struct, which is not exactly how you pass structs by value to functions. This issue of moving struct data improperly was actually something that expanded to other parts of my code, as I didn't really understand how to pass structs to registers by value. I initially thought that as long as I passed the struct as a QWORD PTR, everything would work out. This was not actually the case, as I needed to pass the struct with the correct size ptr according to however large the struct actually was. This caused some other issues in the code, such as grabbing and manipulating other memory, but was fixed once I started passing structs properly.\\
+
+    \hspace{\parindent}  \large The next issue I ran into was with handling the Windows INPUT\_RECORD struct which was necessary for the ReadConsoleInputA function. This struct stores all the input information for an input given to the console, and the ReadConsoleInputA function actually takes an array of these structs and fills the array with the amount of inputs given to the console since the last call (up to the amount of records specified in the function call). This would mean iterating through all of these structs to process inputs, and since each of these INPUT\_RECORD structs had multiple structs inside of them, it would have been a bit of a time consuming hassle to code that iteration, especially considering I was not super knowledgeable about using structs. It was actually the confusion of passing an array of structs to the function that prompted me to find an easier way of dealing with this given the time constraints of this project.\\
+
+    \hspace{\parindent}  \large Finally, I also wanted to have the enemies in the game reset at a random Y coord, which required a way to generate a random number. To my knowledge, making my own random number generator in assembly would take a bit of time and effort which I did not think was within the scope of this project. I also did not know how to include any high level libraries in assembly yet, and the implementation of that library would likely also be a bit of a hassle. This was before I realized that the rdrand instruction existed, which would have provided me a way to generate random numbers in assembly. However, I still wanted to find a way to connect high level c++ libraries to low level code. \\
+
+\section*{Solutions:}
+    \hspace{\parindent}  \large Thankfully, nearly all of the aforementioned issues were solved in one way, being high level c++ integration. I simply made multiple external functions in the main c++ file to handle these challenges.\\
+
+    \hspace{\parindent}  \large Luckily, the Windows API console functions have high level versions in addition to low level versions, so to fill/write characters to the console, I called an external c++ function from the assembly side, which called the high level version of the FillConsoleOutputCharacterA function. This provided an acceptable workaround to the issues resulting in calling these functions on the assembly side given the time constraints of this project. This was how I also handled user input, where I made another external c++ function that would read, loop through, and process all the console input events. Other high level libraries were also handled this way, such as with random number generation, where an external function using the $<$random$>$ library was created. While I realized much later in development that I could use other means of getting random numbers on the assembly side, this still provided useful ways of accessing high level libraries from low level code.\\
+    
+    \begin{figure}[H]
+        \includegraphics[width=\textwidth]{fillCharsHighLev}
+        \setlength{\belowcaptionskip}{20pt}
+        \caption{Example of external high level c++ function. This one if for calling the FillConsoleOutputCharacterA Windows API console function.}
+    \end{figure}
+
+    \begin{figure}[H]
+    \centering
+        \includegraphics[scale=0.6]{fillCharsHighLevCall}
+        \setlength{\belowcaptionskip}{15pt}
+        \caption{Example of calling an external high level c++ function from the assembly side, specifically the fillCharacters function.}
+    \end{figure}
+
+\section*{Specifics and Explanations:}
+\subsection*{The Game Loop:}
+    \hspace{\parindent}  \large To make this game, I needed to construct a game loop in assembly. I attempted to mimic what I had previously done on other high level game projects, translating that to low level. I first created a runGame function and then added a gameLoop label within that function which would be looped to while the game is running, using an unconditional jump. This would mean the game would run until the loop is jumped out of or the game is closed. For the actual game loop, I followed this format: \\
+
+    \begin{enumerate}
+      \item Refresh/clear the visuals on the console window. 
+      \item Check if the player has won or lost, and then jump to the according label in the update/render section of the game loop. This acts like a state manager, where the appropriate screen would be rendered based on the game state. However, this implementation is not super optimized, as the game state is split up between multiple bytes.
+      \item Update and render game entities and game screens.
+      \item Get and process user input.
+      \item Sleep for 16 milliseconds, using the "take a little nap" time management method, capping the game at slightly above 60FPS. \newline \newline \newline \newline \newline \newline \newline \newline \newline
+    \end{enumerate}
+    
+    \begin{figure}[H]
+    \includegraphics[width=\textwidth]{gameLoop}
+    \caption{The main game loop code in the runGame function.}
+    \end{figure}
+
+\subsection*{Structs:}
+    \hspace{\parindent}  \large Since I am so used to object oriented programming, I made a few structs to manage game entities, as well as used some of the Windows API structs for the game. For every struct I used, I needed to define it above the .DATA segment, and the most utilized structs I made were the coord struct, the entity struct, and the wall struct as defined below:\\
+
+    \begin{figure}[H]
+        \centering
+        \includegraphics[scale=0.7]{coordStruct}
+        \caption{The Windows API coord struct definition.}
+    \end{figure}
+        
+    \begin{figure}[H]
+        \centering
+        \setlength{\belowcaptionskip}{40pt}
+        \includegraphics[width=\textwidth]{entityStruct}
+        \caption{The entity struct definition.}
+        \includegraphics[width=\textwidth]{wallStruct}
+        \caption{The wall struct definition.}
+    \end{figure}
+
+    \hspace{\parindent}  \large The coord struct allowed me to keep track of certain points on the screen, storing an X and y cord of size WORD, and was important because some Windows API functions required it, such as the FillConsoleOutputCharacterA function. However, this coord struct would also be important to the other two structs mentioned above. The entity struct uses the coord struct to keep track of the entity's location in the console window and also stores a character value which would be drawn to the console when rendering the entity. The charVal size was made to be of DWORD size to make it easier to pass the whole struct to registers with the total size of the struct being a QWORD PTR. This all allowed for a simple way of storing the data of an entity in one structure to reference and pass as needed. The same process was used for the walls struct, which stored a coord struct and a character value as well. The wall struct also has two additional values being the wall's length and a value to tell if the wall is vertical or not. The wall length value lets the wall renderer function know how many characters to print to the console for the wall, and the isVertical value lets the wall renderer know whether to print the wall horizontally or vertically. This wall struct also makes the wallLength value of size WORD to make the total size of the struct of size QWORD for the same reason as the entity struct. \newline \newline \newline \\
+
+\subsection*{Updating and Rendering Enemies:}
+    \hspace{\parindent}  \large I made an array of entity structs for the enemies in the game, which I iterated through when updating and drawing the enemies. This was split into two functions, being the \_updateEnemies function and the \_drawEnemies function. These two functions operate very similarly, where in both functions a label called runThroughEnemies is defined and is used to loop through the enemies array with a programmer-defined counter using the rbx register. The first thing that is done within the loops is getting the correct index of the current enemy based on the loop counter where the mul instruction is used to multiply the current loop counter (which was initially set to the length of the enemies array and then decremented before each iteration) by the size of the entity struct. I then use that pointer math to grab the appropriate amount of bytes (the size of the entity struct) at the correct location in the enemies array. Now since I could not find a way to access specific struct elements from a register (using the "." notation in MASM), I decided to load the struct from a register into a temporary entity struct, then use that struct for data access/modification of that enemy. I did not load the address of the struct into a register and then mov that address to the temporary struct because that caused some errors I could not completely figure out in the remaining time for this project, so I just made a copy of the array enemy struct and then used that copy.\\
+
+    \hspace{\parindent}  \large For the \_enemyUpdate function, I subtract one from each of the enemy's X coords, using the temporary copy of each enemy, moving all the enemies to the left by one each frame. I then test to see if the enemy has gone over the leftmost border (defined in the .data segment as enemyResetWallX), and if so, reset the enemy's X coord to the rightmost border (also defined in the .data segment as enemyResetToWallX). I then call the high level c++ getRandomNumber function I made, passing in the max and min Y cords that the enemies can spawn in at, and then use that returned number to randomly reset the enemy's Y cord. After that and also if the enemy did not need to be reset, I load that modified enemy copy back into the array at the correct location where the memory was grabbed, overwriting the old data with the new data. Before ending the loop though, I also test for player collision with the enemy. If the test returns a non-zero number then there is a collision and the game over state is set. The only difference with the \_drawEnemies function is that instead of modifying the enemy data or testing collisions, just the high level c++ fillCharacters function that utilizes the Windows API to write to the console is called to draw the enemies to the console. This is partially is why rbx is used as a programmer-defined counter for the loops, since a function is called within the loop. I could have saved some processing power by drawing the enemies in the \_updateEnemies function, but I wanted to keep the two functions separate for organizations sake (it is also classic game architecture formatting where updating happens first and then rendering). \newline \newline \newline \\
+
+    \begin{figure}[H]
+    \includegraphics[width=\textwidth]{drawEnemy}
+    \caption{The \_drawEnemies function.}
+    \end{figure}
+
+\subsection*{Rendering Walls:}
+    \hspace{\parindent}  \large I render walls with the \_drawWalls function and it is the most complex function I wrote. Like the \_enemyUpdate function and the \_drawEnemies function, an array of wall structs is iterated through, loading the current wall element into a temporary wall struct to access it's data. I then test to see if the wall is vertical to decide how to render the wall. Since the Windows API FillConsoleOutputCharacterA function has a parameter that defines how many spaces to fill from left to right, drawing a horizontal wall can be done with a single call to this function, which is what I do. However, this means that to draw a vertical wall the console filling function needs to be called multiple times (the length of the wall to be exact). This then meant that I needed to make a nested loop that called the fill function, and to accomplish this I had to save the loop counter for the top level loop in a variable, which I called loopWallIndex, and restore it after the second loop has finished. I also had to be careful with the registers I used since I was making multiple function calls in the loops. One was the high level fillCharacters function to actually draw the walls, and I also tested for player collision with these walls which was another function. \\
+
+\subsection*{Handling Player Collision:}
+    \hspace{\parindent}  \large For player collision I wanted to try to incorporate a MACRO into my code, so I made a MACRO called testPlayerCollisionAtPoint which took the player cords and another set of cords as inputs and determined if the cords overlapped. This used two very simple conditional jump statements which tested if the X and Y cord were equal, using short circuit evaluation to exit the function early if the first test failed. If the second statement passed then the return value was set to one, and if not, it was set to 0. This worked, but I realized an issue. This MACRO could not be used multiple times in the same function because labels were used in the MACRO and you cannot have two labels with the same name in one function. \\
+
+    \hspace{\parindent}  \large This prompted me to create a separate function to test player collision, specifically for collisions with walls since there are two different branches for drawing walls. To this end, and since there was no loop to draw each individual wall segment for horizontal walls, I created a function called \_testPlayerCollisionWithRect that would test if the player was within a rectangle, where the function would take the player, the wall position, the wall X length, and the wall Y length as parameters. The function then checks if the player is not on the colliding side of each side of the rectangle, using short circuit evaluation again to exit the function early if it is determined that the player is not colliding before the final test. Like the MACRO, if all the collision tests fail (which actually test if there is not a collision), then the return value is set to 1, indicating a collision, and if even one of the tests is true, then the return value is set to 0. I realized that this function could actually also be used to check collisions with vertical walls as well, and additionally would be a bit more optimized since it only needs to be called once for the whole wall. I did not want to get rid of the MACRO I created though, so I decided to use that for testing player to enemy collisions, since both the player and enemies are single points. This is where that MACRO would be more optimized than the larger more complex collision with rectangle function, both because of the relatively more complex nature of the rect test function and also the fact that it is a function and not a MACRO. I was additionally later able to make another MACRO without labels that would be used for rendering game screens. \newline \newline \newline \newline \newline \newline \newline \newline \newline \newline \\
+
+    \begin{figure}[H]
+        \centering
+        \setlength{\belowcaptionskip}{20pt}
+        \setlength{\abovecaptionskip}{5pt}
+        \includegraphics[scale=0.5]{PlayerCollisionMACRO}
+        \caption{The \_testPlayerCOllisionWithRect function.}
+        \includegraphics[width=\textwidth]{playerCollisionFunc}
+        \caption{The testPlayerCollisionAtPoint MACRO.}
+    \end{figure}
+
+\subsection*{Other Visualizations:}
+    \hspace{\parindent}  \large Here is a visual of all of these components and more coming together to make this game work: \\
+
+    \begin{figure}[H]
+    \includegraphics[width=\textwidth]{demo}
+    \caption{A screenshot of the game running.}
+    \end{figure}
+
+    \hspace{\parindent}  \large \newline \newline \newline \newline:
+
+\subsection*{Sources:}
+    \begin{itemize}
+      \item linux user, "simple x86 assembly game", YouTube, Dec 14, 2019. \href{https://www.youtube.com/watch?v=lV7iJDOTsDA&t=2s}{Link}. 
+      \item Microsoft, "Console documentation - Windows Console $|$ Microsoft Learn", Microsoft, 2024, \href{https://learn.microsoft.com/en-us/windows/console/}{Link}. 
+      \item TermSpar, "x86 Assembly Tutorial: Very Basic 2D Platformer Game", YouTube, Nov 6, 2019. \href{https://www.youtube.com/watch?v=nCkvtRDo_GQ}{Link}.
+    \end{itemize}
+    
+\end{document}
